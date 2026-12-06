@@ -1,13 +1,24 @@
+
 name: DevOps Platform CI/CD
 
 on:
   push:
     branches:
       - main
+    paths:
+      - 'application/**'
+      - 'tests/**'
+      - 'requirements*.txt'
+      - '.github/workflows/**'
 
   pull_request:
     branches:
       - main
+    paths:
+      - 'application/**'
+      - 'tests/**'
+      - 'requirements*.txt'
+      - '.github/workflows/**'
 
 permissions:
   contents: read
@@ -96,3 +107,4 @@ jobs:
             --data "{\"event_type\":\"deploy-image\",\"client_payload\":{\"image\":\"${IMAGE}\",\"sha\":\"${IMAGE_SHA}\"}}"
 
           echo "Deployment event sent successfully."
+
