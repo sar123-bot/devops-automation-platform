@@ -77,3 +77,22 @@ jobs:
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/devops-api:latest
 
           docker push ${{ secrets.DOCKERHUB_USERNAME }}/devops-api:sha-${{ github.sha }}
+
+      - name: Trigger private Minikube deployment
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_REPO_TOKEN }}
+          IMAGE: sarthak181020/devops-api:sha-${{ github.sha }}
+          IMAGE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --url https://api.github.com/repos/sar123-bot/devops-platform-deploy/dispatches \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer ${DEPLOY_TOKEN}" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --data "{\"event_type\":\"deploy-image\",\"client_payload\":{\"image\":\"${IMAGE}\",\"sha\":\"${IMAGE_SHA}\"}}"
+
+          echo "Deployment event sent successfully."
