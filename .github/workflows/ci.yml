@@ -11,7 +11,7 @@ on:
 
 jobs:
   test:
-    name: Test Flask Application and Kubernetes Manifests
+    name: Test, Build and Scan Docker Image
     runs-on: ubuntu-latest
 
     steps:
@@ -35,3 +35,19 @@ jobs:
       - name: Run automated tests
         run: |
           python -m pytest -v
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t devops-api:${{ github.sha }} \
+            ./application
+
+      - name: Scan Docker image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: devops-api:${{ github.sha }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
