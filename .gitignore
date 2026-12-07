@@ -16,12 +16,15 @@ secrets.yaml
 secret.yaml
 
 # Terraform
-**/.terraform/*
+**/.terraform/
 *.tfstate
 *.tfstate.*
 *.tfvars
 !example.tfvars
+!terraform/terraform.tfvars
+tfplan
 *.tfplan
+*.tfplan.out
 crash.log
 override.tf
 override.tf.json
