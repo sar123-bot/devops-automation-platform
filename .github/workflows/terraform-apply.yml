@@ -1,0 +1,133 @@
+name: Terraform Apply
+
+on:
+  workflow_dispatch:
+    inputs:
+      plan_run_id:
+        description: "Successful Terraform Plan run ID"
+        required: true
+        type: string
+      confirmation:
+        description: "Type APPLY to authorize infrastructure changes"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: minikube-terraform-state
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Apply Approved Terraform Plan
+    runs-on: [self-hosted, linux, x64, wsl, minikube]
+
+    steps:
+      - name: Validate confirmation and plan run
+        id: validate
+        env:
+          PLAN_RUN_ID: ${{ inputs.plan_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$PLAN_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "Invalid plan run ID"
+            exit 1
+          fi
+
+          if [[ "$CONFIRMATION" != "APPLY" ]]; then
+            echo "Confirmation must be APPLY"
+            exit 1
+          fi
+
+          curl -fsSL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$PLAN_RUN_ID" \
+            -o run.json
+
+          python3 - <<'PY'
+          import json, sys
+
+          with open("run.json") as f:
+              run = json.load(f)
+
+          checks = {
+              "workflow": run.get("name") == "Terraform Plan",
+              "branch": run.get("head_branch") == "main",
+              "event": run.get("event") == "workflow_dispatch",
+              "status": run.get("status") == "completed",
+              "conclusion": run.get("conclusion") == "success",
+          }
+
+          for name, passed in checks.items():
+              print(f"{name}: {'OK' if passed else 'FAILED'}")
+
+          if not all(checks.values()):
+              sys.exit("Plan run is not eligible for apply.")
+          PY
+
+      - name: Download saved Terraform plan
+        uses: actions/download-artifact@v4
+        with:
+          name: terraform-plan
+          run-id: ${{ inputs.plan_run_id }}
+          github-token: ${{ github.token }}
+          path: plan-artifact
+
+      - name: Verify plan source revision
+        id: source
+        run: |
+          set -euo pipefail
+
+          SHA=$(cat plan-artifact/source_sha.txt)
+
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Invalid source revision"
+            exit 1
+          fi
+
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Verified source revision: $SHA"
+
+      - name: Checkout exact planned project revision
+        uses: actions/checkout@v7
+        with:
+          repository: sar123-bot/devops-automation-platform
+          ref: ${{ steps.source.outputs.sha }}
+          path: project
+
+      - name: Verify existing Terraform state
+        run: |
+          set -euo pipefail
+
+          STATE="/home/kiit/devops-automation-platform/terraform/terraform.tfstate"
+
+          if [[ ! -s "$STATE" ]]; then
+            echo "Terraform state is missing or empty."
+            exit 1
+          fi
+
+          echo "Existing Terraform state found."
+
+      - name: Verify Terraform installation
+        run: terraform version
+
+      - name: Initialize Terraform
+        working-directory: project/terraform
+        run: terraform init -input=false
+
+      - name: Apply saved Terraform plan
+        working-directory: project/terraform
+        run: |
+          terraform apply -input=false -lock-timeout=5m \
+            "$GITHUB_WORKSPACE/plan-artifact/tfplan"
+
+      - name: Display Terraform outputs
+        working-directory: project/terraform
+        run: terraform output
