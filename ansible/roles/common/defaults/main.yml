@@ -1,0 +1,10 @@
+---
+common_packages:
+  - curl
+  - git
+  - unzip
+  - python3
+  - python3-pip
+  - python3-venv
+
+common_app_directory: /opt/devops-platform

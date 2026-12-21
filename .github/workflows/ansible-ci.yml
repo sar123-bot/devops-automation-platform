@@ -1,0 +1,78 @@
+
+name: Ansible CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ansible/**"
+      - ".github/workflows/ansible-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "ansible/**"
+      - ".github/workflows/ansible-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validate Ansible
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ansible tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install ansible-core==2.17.14 ansible-lint
+
+      - name: Configure Vault password
+        env:
+          VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+        run: |
+          test -n "$VAULT_PASSWORD" || {
+            echo "ANSIBLE_VAULT_PASSWORD secret is missing"
+            exit 1
+          }
+          umask 077
+          printf '%s' "$VAULT_PASSWORD" > "$RUNNER_TEMP/ansible-vault-password"
+          echo "ANSIBLE_VAULT_PASSWORD_FILE=$RUNNER_TEMP/ansible-vault-password" >> "$GITHUB_ENV"
+
+      - name: Validate development inventory
+        working-directory: ansible
+        run: |
+          ansible-inventory -i inventories/development/hosts.ini --list \
+            --vault-password-file "$ANSIBLE_VAULT_PASSWORD_FILE" > /dev/null
+
+      - name: Validate staging inventory
+        working-directory: ansible
+        run: |
+          ansible-inventory -i inventories/staging/hosts.ini --list \
+            --vault-password-file "$ANSIBLE_VAULT_PASSWORD_FILE" > /dev/null
+
+      - name: Check development playbook syntax
+        working-directory: ansible
+        run: |
+          ansible-playbook -i inventories/development/hosts.ini playbooks/site.yml \
+            --syntax-check --vault-password-file "$ANSIBLE_VAULT_PASSWORD_FILE"
+
+      - name: Check staging playbook syntax
+        working-directory: ansible
+        run: |
+          ansible-playbook -i inventories/staging/hosts.ini playbooks/site.yml \
+            --syntax-check --vault-password-file "$ANSIBLE_VAULT_PASSWORD_FILE"
+
+      - name: Run Ansible Lint
+        working-directory: ansible
+        run: ansible-lint playbooks/site.yml roles/
+
+      - name: Remove Vault password file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ansible-vault-password"

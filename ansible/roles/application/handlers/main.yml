@@ -1,0 +1,5 @@
+---
+- name: Restart devops API
+  ansible.builtin.service:
+    name: "{{ app_service }}"
+    state: restarted

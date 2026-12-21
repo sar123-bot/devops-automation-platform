@@ -1,0 +1,6 @@
+---
+- name: Restart Supervisor application
+  ansible.builtin.shell:
+    cmd: "supervisorctl reread && supervisorctl update && supervisorctl restart {{ app_service }}"
+  changed_when: true
+  # noqa: command-instead-of-module

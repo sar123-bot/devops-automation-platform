@@ -1,0 +1,13 @@
+---
+galaxy_info:
+  author: Sarthak Pandey
+  description: Configuration management role for the DevOps Automation Platform
+  company: Independent
+  license: MIT
+  min_ansible_version: "2.17"
+  galaxy_tags:
+    - devops
+    - automation
+    - infrastructure
+
+dependencies: []

@@ -1,0 +1,4 @@
+---
+application_packages:
+  - flask
+  - gunicorn

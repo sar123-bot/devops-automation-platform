@@ -1,0 +1,14 @@
+---
+app_name: devops-api
+app_version: "1.0.0"
+app_environment: development
+
+app_port: 8080
+app_user: devops
+app_group: devops
+
+app_root: /opt/devops-platform
+app_venv: /opt/devops-platform/venv
+app_service: devops-api
+
+common_app_directory: "{{ app_root }}"

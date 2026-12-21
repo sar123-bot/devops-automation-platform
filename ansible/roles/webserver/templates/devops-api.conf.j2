@@ -1,0 +1,10 @@
+[program:{{ app_service }}]
+command={{ app_venv }}/bin/gunicorn --workers 2 --bind 0.0.0.0:{{ app_port }} app:app
+directory={{ app_root }}
+user={{ app_user }}
+environment=APP_NAME="{{ app_name }}",APP_VERSION="{{ app_version }}",ENVIRONMENT="{{ app_environment }}",APP_SECRET_KEY="{{ vault_app_secret_key }}"
+autostart=true
+autorestart=true
+startsecs=5
+stdout_logfile=/var/log/{{ app_service }}.log
+stderr_logfile=/var/log/{{ app_service }}-error.log

@@ -1,0 +1,22 @@
+---
+- name: Install Supervisor
+  ansible.builtin.apt:
+    name: supervisor
+    state: present
+    update_cache: true
+
+- name: Deploy Supervisor application configuration
+  ansible.builtin.template:
+    src: devops-api.conf.j2
+    dest: "/etc/supervisor/conf.d/{{ app_service }}.conf"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart Supervisor application
+
+- name: Ensure Supervisor is running
+  ansible.builtin.service:
+    name: supervisor
+    state: started
+    enabled: true

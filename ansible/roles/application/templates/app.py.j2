@@ -1,0 +1,30 @@
+import os
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+
+APP_NAME = os.getenv("APP_NAME", "{{ app_name }}")
+APP_VERSION = os.getenv("APP_VERSION", "{{ app_version }}")
+ENVIRONMENT = os.getenv("ENVIRONMENT", "{{ app_environment }}")
+
+app.config["SECRET_KEY"] = os.getenv("APP_SECRET_KEY")
+
+@app.route("/")
+def home():
+    return jsonify({
+        "application": APP_NAME,
+        "version": APP_VERSION,
+        "environment": ENVIRONMENT,
+        "message": "Application configured by Ansible"
+    })
+
+@app.route("/health/live")
+def live():
+    return jsonify({"status": "alive"})
+
+@app.route("/health/ready")
+def ready():
+    return jsonify({"status": "ready"})
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port={{ app_port }})

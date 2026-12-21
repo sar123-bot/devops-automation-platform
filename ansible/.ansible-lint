@@ -1,0 +1,6 @@
+profile: basic
+
+exclude_paths:
+  - .venv-ansible/
+  - .git/
+  - roles/*/README.md

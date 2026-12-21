@@ -1,0 +1,14 @@
+---
+app_name: devops-api
+app_version: "1.0.0"
+app_environment: staging
+
+app_port: 8081
+app_user: devops
+app_group: devops
+
+app_root: /opt/devops-platform-staging
+app_venv: /opt/devops-platform-staging/venv
+app_service: devops-api-staging
+
+common_app_directory: "{{ app_root }}"
