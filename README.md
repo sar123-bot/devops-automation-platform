@@ -1,8 +1,8 @@
 # 🚀 DevOps Automation Platform
 
-A hands-on DevOps and Cloud Engineering project demonstrating how to build, containerize, test, scan, publish, deploy, and scale an application using modern DevOps tools and Kubernetes.
+An end-to-end DevOps and Platform Engineering project demonstrating automated application delivery, infrastructure provisioning, configuration management, Kubernetes orchestration, security scanning, and monitoring.
 
-The project implements an automated CI/CD pipeline using GitHub Actions, Docker Hub, a private deployment repository, a self-hosted runner on WSL2, and a local Minikube Kubernetes cluster.
+The platform uses GitHub Actions, Docker, Kubernetes, Terraform, Ansible, Prometheus, and Grafana to automate the application lifecycle from source-code changes to deployment and operational monitoring.
 
 ## 🏗️ Architecture
 
@@ -11,36 +11,43 @@ flowchart TD
     A[Developer pushes code] --> B[Public GitHub Repository]
     B --> C[GitHub Actions CI]
     C --> D[Python Tests]
-    D --> E[Docker Image Build]
+    D --> E[Docker Build]
     E --> F[Trivy Security Scan]
     F --> G[Docker Hub]
-    G --> H[Immutable SHA Image Tag]
-    H --> I[Repository Dispatch Event]
+    G --> H[Immutable SHA Image]
+    H --> I[Repository Dispatch]
     I --> J[Private Deployment Repository]
     J --> K[GitHub Actions CD]
     K --> L[Self-hosted WSL2 Runner]
-    L --> M[Minikube Kubernetes Cluster]
-    M --> N[Deployment Rollout]
+    L --> M[Minikube Kubernetes]
+    M --> N[Rolling Deployment]
     N --> O[Application Pods]
     O --> P[Health Verification]
+
+    Q[Terraform] --> R[Kubernetes Infrastructure Resources]
+    S[Ansible] --> T[Application Configuration]
+    M --> U[Prometheus]
+    U --> V[Grafana Dashboards]
 ```
 
 ### CI/CD workflow
 
-1. Developer pushes code to the public GitHub repository.
+1. A developer pushes changes to the public GitHub repository.
 2. GitHub Actions installs dependencies and runs automated tests.
 3. Docker builds the application image.
 4. Trivy scans the image for HIGH and CRITICAL vulnerabilities.
-5. The image is published to Docker Hub using `latest` and immutable commit-SHA tags.
-6. The public repository triggers a private deployment repository using GitHub `repository_dispatch`.
-7. A self-hosted GitHub Actions runner running in WSL2 receives the deployment job.
-8. The runner updates the existing Minikube Kubernetes Deployment.
-9. Kubernetes performs a rolling update and verifies application readiness.
+5. The image is published to Docker Hub with commit-SHA and `latest` tags.
+6. The public repository sends a `repository_dispatch` event to the private deployment repository.
+7. A self-hosted GitHub Actions runner receives the deployment job.
+8. The runner updates the Kubernetes Deployment using the immutable image tag.
+9. Kubernetes performs a rolling update.
+10. The deployment workflow verifies rollout and application health.
 
-**Repositories:**
-- Public source repository: https://github.com/sar123-bot/devops-automation-platform
-- Private deployment repository: https://github.com/sar123-bot/devops-platform-deploy
-- Docker Hub: https://hub.docker.com/r/sarthak181020/devops-api
+### Repositories
+
+- **Source repository:** https://github.com/sar123-bot/devops-automation-platform
+- **Private deployment repository:** https://github.com/sar123-bot/devops-platform-deploy
+- **Docker Hub:** https://hub.docker.com/r/sarthak181020/devops-api
 
 ## 🛠️ Technology Stack
 
@@ -51,18 +58,19 @@ flowchart TD
 | Containerization | Docker |
 | Orchestration | Kubernetes |
 | Local Cluster | Minikube |
-| Networking | ClusterIP, NGINX Ingress |
-| Autoscaling | Horizontal Pod Autoscaler |
-| Configuration | ConfigMaps, Secrets |
-| Metrics | Metrics Server |
+| Infrastructure as Code | Terraform |
+| Configuration Management | Ansible |
 | CI/CD | GitHub Actions |
 | Image Security | Trivy |
-| Image Registry | Docker Hub |
-| Deployment Automation | GitHub Repository Dispatch |
-| Deployment Runner | Self-hosted Linux runner on WSL2 |
-| Version Control | Git, GitHub |
+| Container Registry | Docker Hub |
+| Autoscaling | Kubernetes HPA |
+| Networking | ClusterIP, NGINX Ingress |
+| Monitoring | Prometheus |
+| Visualization | Grafana |
+| Metrics | Metrics Server, Prometheus exporters |
 | Testing | Pytest, PyYAML |
-| Planned | Terraform, Ansible, Prometheus |
+| Version Control | Git, GitHub |
+| Local Linux Environment | Ubuntu on WSL2 |
 
 ## 📂 Project Structure
 
@@ -76,62 +84,74 @@ devops-automation-platform/
 │
 ├── kubernetes/
 │   ├── namespaces/
-│   │   └── devops-platform.yaml
 │   ├── deployment/
-│   │   └── app-deployment.yaml
 │   ├── services/
-│   │   ├── app-service.yaml
-│   │   └── app-ingress.yaml
 │   ├── config/
-│   │   └── app-config.yaml
 │   ├── security/
-│   │   └── app-pdb.yaml
 │   └── autoscaling/
-│       └── app-hpa.yaml
-│
-├── ansible/
-│   ├── inventory/
-│   ├── playbooks/
-│   └── roles/
 │
 ├── terraform/
+│   ├── modules/
+│   ├── backend.tf
+│   ├── main.tf
+│   ├── variables.tf
+│   ├── outputs.tf
+│   ├── providers.tf
+│   └── versions.tf
+│
+├── ansible/
+│   ├── inventories/
+│   │   ├── development/
+│   │   └── staging/
+│   ├── playbooks/
+│   ├── roles/
+│   │   ├── common/
+│   │   ├── application/
+│   │   └── webserver/
+│   ├── scripts/
+│   └── ansible.cfg
+│
 ├── monitoring/
+│   └── values.yaml
 │
 ├── tests/
-│   ├── test_app.py
-│   └── test_kubernetes_manifests.py
 │
 ├── .github/
 │   └── workflows/
-│       └── ci.yml
+│       ├── ci.yml
+│       ├── terraform-ci.yml
+│       └── ansible-ci.yml
 │
 ├── requirements-dev.txt
 ├── .gitignore
 └── README.md
 ```
 
-The private deployment repository contains its own `.github/workflows/deploy.yml` workflow.
+The private deployment repository contains the separate deployment workflow and Terraform Plan/Apply workflows.
 
-## ⚙️ Application Features
+## ⚙️ Application
 
-The project uses a Flask-based REST API.
+The platform uses a Flask-based REST API served by Gunicorn.
+
+### API endpoints
 
 | Endpoint | Description |
 |---|---|
-| `/` | Returns application information |
+| `/` | Application information |
 | `/health/live` | Liveness health check |
 | `/health/ready` | Readiness health check |
-| `/api/v1/info` | Returns version, environment, and uptime |
+| `/api/v1/info` | Application version, environment and information |
 
-Application configuration is controlled through environment variables:
+Application configuration uses environment variables, including:
 
 - `APP_NAME`
 - `APP_VERSION`
 - `ENVIRONMENT`
+- `APP_SECRET_KEY`
 
 ## 🐳 Docker Implementation
 
-The Flask application is containerized using Docker.
+The application is containerized using Docker.
 
 Key implementation details:
 
@@ -139,19 +159,13 @@ Key implementation details:
 - Gunicorn production WSGI server.
 - Non-root application user.
 - Dependencies installed from `requirements.txt`.
-- Port 8080 exposed.
-- Reduced image size using a slim base image.
+- Application exposed on port `8080`.
+- Image published to Docker Hub.
 
 ### Build locally
 
 ```bash
 docker build -t devops-api:v1.0.0 ./application
-```
-
-### Build inside Minikube
-
-```bash
-minikube image build -t devops-api:v1.0.0 ./application
 ```
 
 ### Run the container
@@ -165,19 +179,17 @@ docker run -d \
 
 ## ☸️ Kubernetes Implementation
 
-The application runs inside a dedicated namespace:
+The application is deployed in the `devops-platform` namespace.
 
-`devops-platform`
-
-### 1. Deployment and ReplicaSet
+### Deployment and ReplicaSet
 
 - Deployment manages application Pods.
 - ReplicaSet maintains the desired replica count.
 - RollingUpdate strategy supports controlled updates.
-- Automatic Pod recovery was tested by deleting a Pod and observing its replacement.
+- Pod recovery was tested by deleting a Pod and observing its replacement.
 - Topology spread constraints are configured.
 
-### 2. Kubernetes Service
+### Kubernetes Service
 
 An internal ClusterIP service exposes the application.
 
@@ -188,15 +200,17 @@ An internal ClusterIP service exposes the application.
 | Service port | 80 |
 | Target port | 8080 |
 
-### 3. NGINX Ingress
+### NGINX Ingress
 
 NGINX Ingress provides HTTP routing to the application.
 
 Configured hostname:
 
-`devops.local`
+```text
+devops.local
+```
 
-### 4. Horizontal Pod Autoscaler
+### Horizontal Pod Autoscaler
 
 CPU-based autoscaling is configured using Kubernetes HPA.
 
@@ -207,23 +221,17 @@ CPU-based autoscaling is configured using Kubernetes HPA.
 | CPU utilization target | 60% |
 | API version | autoscaling/v2 |
 
-Autoscaling was tested by generating CPU load and observing replica count changes.
+Autoscaling was tested by generating CPU load and observing replica-count changes.
 
-### 5. ConfigMaps and Secrets
+### ConfigMaps and Secrets
 
-ConfigMaps manage non-sensitive application configuration:
+- ConfigMaps manage non-sensitive application configuration.
+- Kubernetes Secrets provide sensitive configuration.
+- The lab Secret is created directly in the cluster and is not committed to Git.
 
-- APP_NAME
-- APP_VERSION
-- ENVIRONMENT
+### Health Probes
 
-Kubernetes Secrets inject database credentials through environment variables.
-
-The lab Secret is created directly in the cluster and is not committed to Git.
-
-### 6. Health Probes
-
-The application implements:
+The application supports:
 
 - Liveness Probe
 - Readiness Probe
@@ -231,15 +239,17 @@ The application implements:
 
 These allow Kubernetes to monitor application health and readiness.
 
-### 7. Pod Disruption Budget
+### Pod Disruption Budget
 
 A Pod Disruption Budget is configured with:
 
-`minAvailable: 1`
+```yaml
+minAvailable: 1
+```
 
-This helps maintain application availability during supported voluntary disruptions. The current Minikube cluster is single-node, so this does not provide node-level high availability.
+This helps maintain availability during supported voluntary disruptions. The current Minikube environment is single-node and does not provide node-level high availability.
 
-### 8. Container Security
+### Container Security
 
 The Kubernetes Deployment applies:
 
@@ -248,11 +258,11 @@ The Kubernetes Deployment applies:
 - Read-only root filesystem.
 - All Linux capabilities dropped.
 - CPU and memory requests and limits.
-- Temporary writable storage through an emptyDir volume.
+- Temporary writable storage through an `emptyDir` volume.
 
 ## 🧪 Automated Testing
 
-Pytest is used to validate application behavior and Kubernetes manifests.
+Pytest validates application behavior and Kubernetes manifests.
 
 Test coverage includes:
 
@@ -275,7 +285,7 @@ python -m pytest -v
 
 The public repository uses GitHub Actions.
 
-The CI workflow performs:
+The application CI workflow performs:
 
 1. Repository checkout.
 2. Python 3.12 setup.
@@ -284,7 +294,7 @@ The CI workflow performs:
 5. Automated Pytest execution.
 6. Docker image build.
 7. Trivy vulnerability scanning.
-8. Docker Hub authentication on pushes to `main`.
+8. Docker Hub authentication.
 9. Image tagging and publishing.
 10. Private deployment event dispatch.
 
@@ -299,7 +309,27 @@ sarthak181020/devops-api:sha-<commit-sha>
 
 Commit-SHA tags provide immutable version references for deployments.
 
-Trivy currently reports HIGH and CRITICAL findings without failing the pipeline. A successful scan step does not necessarily mean the image is vulnerability-free.
+Trivy currently reports HIGH and CRITICAL findings without failing the pipeline. A successful scan does not necessarily mean the image is vulnerability-free.
+
+### Terraform CI
+
+The Terraform CI workflow validates infrastructure code by performing:
+
+- Terraform formatting checks.
+- Terraform initialization.
+- Terraform validation.
+
+### Ansible CI
+
+The Ansible CI workflow validates:
+
+- Development inventory.
+- Staging inventory.
+- Vault file accessibility.
+- Playbook syntax.
+- Ansible lint rules.
+
+The Vault password is supplied through a GitHub Actions repository secret rather than stored in the workflow.
 
 ## 🚀 Continuous Deployment
 
@@ -312,108 +342,253 @@ It uses a self-hosted GitHub Actions runner configured on Ubuntu WSL2.
 ### Deployment process
 
 1. Receive a repository dispatch event.
-2. Validate the image name and commit SHA.
+2. Validate the deployment payload.
 3. Verify Minikube connectivity.
-4. Update the Kubernetes Deployment with the immutable Docker image tag.
-5. Wait for the Kubernetes rollout.
+4. Update the Kubernetes Deployment using the immutable Docker image tag.
+5. Wait for rollout completion.
 6. Verify application health.
 
 The runner connects to the local Kubernetes cluster without exposing the Kubernetes API publicly.
 
-The runner must be online and Minikube must be running for automated deployment to succeed.
+**Operational requirement:** The self-hosted runner must be online and Minikube must be running for automated deployment to succeed.
 
-## 📊 Deployment Verification
+## 🏗️ Terraform — Infrastructure as Code
 
-The following commands were used to verify the live deployment:
+Terraform manages Kubernetes infrastructure resources.
+
+Implemented capabilities include:
+
+- Development and staging namespaces.
+- Namespace resource quotas.
+- Limit ranges.
+- Service accounts.
+- Roles and role bindings.
+- Variables and outputs.
+- Reusable Terraform modules.
+- Local state management.
+
+### Common Terraform commands
+
+```bash
+cd terraform
+
+terraform init
+terraform fmt -check -recursive
+terraform validate
+terraform plan
+```
+
+### Plan → Apply workflow
+
+A separate private GitHub repository implements a manually controlled Terraform workflow:
+
+1. Trigger Terraform Plan.
+2. Review the generated plan.
+3. Download and preserve the plan artifact.
+4. Provide the required manual confirmation.
+5. Trigger Terraform Apply using the saved plan.
+6. Verify the resulting infrastructure state.
+
+The workflow separates planning from applying infrastructure changes.
+
+## ⚙️ Ansible — Configuration Management
+
+Ansible automates application-server configuration using inventories, playbooks and reusable roles.
+
+### Implemented structure
+
+| Role | Responsibility |
+|---|---|
+| `common` | Installs common packages and prepares directories |
+| `application` | Creates application user, virtual environment and deploys application files |
+| `webserver` | Configures and manages Supervisor application services |
+
+### Environments
+
+Two inventory configurations are maintained:
+
+- Development
+- Staging
+
+Each environment has separate variables and encrypted Ansible Vault configuration.
+
+### Ansible features demonstrated
+
+- Inventory management.
+- Variables and templates.
+- Reusable roles.
+- Ansible Vault.
+- Handlers.
+- Service management.
+- Idempotent playbook execution.
+- Syntax validation.
+- Ansible Lint.
+
+### Run the playbook
+
+From the `ansible/` directory:
+
+```bash
+ansible-playbook -i inventories/development/hosts.ini \
+  playbooks/site.yml --ask-vault-pass
+```
+
+For staging:
+
+```bash
+ansible-playbook -i inventories/staging/hosts.ini \
+  playbooks/site.yml --ask-vault-pass
+```
+
+**Environment limitation:** Development and staging use separate configurations and application paths, but currently target the same managed Docker host. They are not separate physical or virtual staging infrastructure.
+
+## 📊 Monitoring — Prometheus and Grafana
+
+The Kubernetes environment is monitored using the kube-prometheus-stack Helm chart.
+
+### Monitoring components
+
+- Prometheus collects and stores metrics.
+- Grafana visualizes metrics through dashboards.
+- Prometheus Operator manages monitoring resources.
+- Kubernetes metrics provide cluster and workload visibility.
+
+### Monitoring capabilities
+
+- Cluster CPU and memory usage.
+- Namespace resource utilization.
+- Kubernetes workload metrics.
+- Application deployment availability.
+- Replica availability monitoring.
+
+A custom alert rule monitors unavailable application replicas.
+
+### Access Grafana locally
+
+```bash
+kubectl port-forward -n monitoring \
+  service/monitoring-grafana 3000:80
+```
+
+Open:
+
+```text
+http://localhost:3000
+```
+
+Grafana credentials are maintained locally and are not committed to the repository.
+
+## 📋 Deployment Verification
+
+Useful commands for checking the running application:
+
+### Check deployment
 
 ```bash
 kubectl get deployment devops-api -n devops-platform
 ```
 
+### Check Pods
+
 ```bash
 kubectl get pods -n devops-platform -o wide
 ```
 
-```bash
-kubectl rollout status deployment/devops-api -n devops-platform
-```
-
-Verify application readiness:
+### Check rollout
 
 ```bash
-kubectl exec deployment/devops-api \
-  -n devops-platform -- \
-  python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/health/ready').read().decode())"
+kubectl rollout status deployment/devops-api \
+  -n devops-platform
 ```
 
-Verified health response:
+### Check deployed image
+
+```bash
+kubectl get deployment devops-api -n devops-platform \
+  -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+```
+
+### Test application health
+
+```bash
+kubectl port-forward -n devops-platform \
+  svc/devops-api-service 8080:80
+```
+
+In another terminal:
+
+```bash
+curl http://localhost:8080/health/live
+curl http://localhost:8080/health/ready
+```
+
+Verified responses:
 
 ```json
-{
-  "status": "ready"
-}
+{"status":"alive"}
 ```
 
-The first automated deployment was successfully completed using image:
-
-```text
-sarthak181020/devops-api:sha-0f35d2a89fc75de60909a02a5c94026598b47e63
+```json
+{"status":"ready"}
 ```
-
-The rollout completed successfully with two running application Pods.
-
-## 💻 Local Environment
-
-Development environment:
-
-| Component | Configuration |
-|---|---|
-| Operating System | Windows 11 |
-| Linux Environment | Ubuntu 22.04 on WSL2 |
-| CPU | Intel Core i7-1165G7 |
-| RAM | 16 GB |
-| Docker | Docker Engine inside WSL2 |
-| Kubernetes | Minikube |
-| Deployment | Local self-hosted runner |
 
 ## 🔐 Security Considerations
 
 - Docker images run as a non-root user.
 - Kubernetes containers use restricted security settings.
-- Secrets are not committed to the repository.
+- Sensitive configuration is not committed in plaintext.
+- Ansible Vault encrypts sensitive inventory variables.
+- GitHub Actions secrets store pipeline credentials.
 - The deployment repository is private.
-- The self-hosted runner is attached to the private deployment repository, not the public source repository.
-- Deployment uses immutable commit-SHA image tags.
+- The self-hosted runner is attached to the private deployment repository.
+- Deployments use immutable commit-SHA image tags.
 - The Kubernetes API is not exposed publicly.
+- Trivy scans container images for vulnerabilities.
+
+## 📸 Screenshots
+
+Screenshots can be added here to demonstrate the actual working implementation.
+
+Suggested evidence:
+
+| Screenshot | What it demonstrates |
+|---|---|
+| GitHub Actions CI | Tests, Docker build and Trivy scan |
+| Deployment workflow | Successful private deployment |
+| Kubernetes Pods | Running application replicas |
+| Grafana dashboards | Cluster and workload monitoring |
+| Terraform workflow | Plan and Apply execution |
+| Ansible execution | Development and staging deployment |
+
+Place images in a repository directory such as `docs/screenshots/` and link them here.
+
+## 🎯 Project Outcomes
+
+This project demonstrates practical implementation of:
+
+- Application containerization.
+- Automated testing and continuous integration.
+- Container vulnerability scanning.
+- Docker image publishing.
+- Immutable image deployments.
+- Kubernetes orchestration and autoscaling.
+- Infrastructure as Code with Terraform.
+- Configuration management with Ansible.
+- Secret management using GitHub Secrets and Ansible Vault.
+- Prometheus-based monitoring and Grafana visualization.
+- Self-hosted GitHub Actions deployment automation.
+- Rolling updates and application health verification.
 
 ## 🗺️ Future Improvements
 
-- Terraform infrastructure provisioning.
-- Ansible configuration management.
-- Prometheus and Grafana monitoring.
+- Cloud-based Kubernetes deployment.
 - Centralized logging.
 - Automated vulnerability remediation and security gating.
-- Production-grade cloud Kubernetes deployment.
 - Deployment rollback automation.
+- Separate development and staging infrastructure.
 - Additional integration and performance tests.
-
-## 🎯 Project Objectives
-
-This project demonstrates practical experience with:
-
-- Linux and Git.
-- Docker and containerization.
-- Kubernetes orchestration.
-- Kubernetes networking and storage concepts.
-- Resource management and autoscaling.
-- Application health monitoring.
-- Container and Kubernetes security.
-- CI/CD pipeline automation.
-- Docker image registries.
-- Self-hosted GitHub Actions runners.
-- Automated deployment and rollout verification.
+- Improved monitoring and alerting.
 
 ---
 
-**Built as a practical DevOps and Platform Engineering learning project.**
-
+**Built as a practical DevOps and Platform Engineering project.**
